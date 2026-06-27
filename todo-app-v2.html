@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>To-Do Web App</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #07090f;
+      --surface: #0d1017;
+      --card:    #12161f;
+      --card2:   #161b26;
+      --border:  #1e2535;
+      --accent:  #7c6ef7;
+      --green:   #34d399;
+      --red:     #f87171;
+      --yellow:  #fbbf24;
+      --text:    #e8edf5;
+      --muted:   #5a6480;
+      --radius:  16px;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; padding: 0 0 80px;
+      position: relative; overflow-x: hidden;
+    }
+
+    /* bg */
+    body::before {
+      content: ''; position: fixed; inset: 0; pointer-events: none;
+      background:
+        radial-gradient(ellipse 60% 40% at 15% 10%, rgba(124,110,247,0.09) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 85% 90%, rgba(52,211,153,0.06) 0%, transparent 60%);
+    }
+    body::after {
+      content: ''; position: fixed; inset: 0; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(124,110,247,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(124,110,247,0.025) 1px, transparent 1px);
+      background-size: 55px 55px;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(7,9,15,0.88); backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 6vw;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .topbar-logo {
+      font-family: 'Syne', sans-serif; font-weight: 800; font-size: 1.3rem;
+      background: linear-gradient(90deg, var(--accent), #a78bfa);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .topbar-stats { display: flex; gap: 10px; }
+    .tstat {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 14px; text-align: center;
+    }
+    .tstat-n { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 700; color: var(--accent); }
+    .tstat-l { font-size: 0.62rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+
+    /* ── MAIN ── */
+    .main { max-width: 720px; margin: 0 auto; padding: 36px 6vw 0; position: relative; z-index: 1; }
+
+    /* ── ADD CARD ── */
+    .add-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 24px; margin-bottom: 28px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.3);
+    }
+    .add-card-title {
+      font-family: 'Syne', sans-serif; font-size: 0.75rem; font-weight: 700;
+      color: var(--accent); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 14px;
+    }
+    .add-input {
+      width: 100%; background: var(--card2); border: 1px solid var(--border);
+      border-radius: 12px; color: var(--text); font-family: 'Inter', sans-serif;
+      font-size: 0.97rem; padding: 13px 16px; outline: none; margin-bottom: 12px;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .add-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(124,110,247,0.12); }
+    .add-input::placeholder { color: var(--muted); }
+
+    .add-meta { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .meta-input {
+      background: var(--card2); border: 1px solid var(--border);
+      border-radius: 10px; color: var(--text); font-family: 'Inter', sans-serif;
+      font-size: 0.84rem; padding: 10px 13px; outline: none;
+      transition: border-color .2s; cursor: pointer;
+    }
+    .meta-input:focus { border-color: var(--accent); }
+    input[type="datetime-local"] { color-scheme: dark; }
+    select option { background: var(--card); }
+
+    .btn-add {
+      margin-left: auto;
+      background: linear-gradient(135deg, var(--accent), #5b50e0);
+      color: #fff; border: none; border-radius: 10px;
+      padding: 10px 26px; font-family: 'Syne', sans-serif;
+      font-size: 0.92rem; font-weight: 700; cursor: pointer;
+      transition: opacity .2s, transform .15s;
+      white-space: nowrap;
+    }
+    .btn-add:hover { opacity: .88; transform: translateY(-1px); }
+
+    /* ── FILTER TABS ── */
+    .filter-wrap { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 22px; }
+    .ftab {
+      background: var(--surface); border: 1px solid var(--border);
+      color: var(--muted); border-radius: 20px; padding: 6px 16px;
+      font-size: 0.78rem; font-weight: 600; cursor: pointer; transition: all .2s;
+      font-family: 'Inter', sans-serif;
+    }
+    .ftab.on, .ftab:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* ── SECTION LABEL ── */
+    .sec-label {
+      font-size: 0.7rem; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: .12em; margin-bottom: 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .sec-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* ── TASK LIST ── */
+    #task-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .task-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 16px 18px;
+      display: flex; align-items: flex-start; gap: 13px;
+      border-left: 3px solid transparent;
+      transition: box-shadow .2s, border-color .2s, transform .15s;
+      animation: slideIn .25s ease both;
+    }
+    .task-card:hover { box-shadow: 0 6px 32px rgba(0,0,0,0.35); transform: translateX(2px); }
+    .task-card[data-p="High"]   { border-left-color: var(--red); }
+    .task-card[data-p="Medium"] { border-left-color: var(--yellow); }
+    .task-card[data-p="Low"]    { border-left-color: var(--green); }
+    .task-card.done { opacity: .55; }
+    .task-card.done .task-title { text-decoration: line-through; color: var(--muted); }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* checkbox */
+    .chk {
+      width: 22px; height: 22px; border-radius: 50%;
+      border: 2px solid var(--border); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; margin-top: 1px; transition: all .2s;
+    }
+    .chk:hover { border-color: var(--green); }
+    .chk.checked { background: var(--green); border-color: var(--green); }
+    .chk.checked::after { content: '✓'; font-size: .8rem; color: #07090f; font-weight: 800; }
+
+    .task-body { flex: 1; min-width: 0; }
+    .task-title { font-size: .97rem; font-weight: 500; margin-bottom: 5px; line-height: 1.4; }
+    .task-meta  { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .badge {
+      font-size: 0.68rem; font-weight: 700; border-radius: 6px;
+      padding: 2px 9px; text-transform: uppercase; letter-spacing: .05em;
+    }
+    .b-High   { background: rgba(248,113,113,.12); color: var(--red); }
+    .b-Medium { background: rgba(251,191,36,.12);  color: var(--yellow); }
+    .b-Low    { background: rgba(52,211,153,.1);   color: var(--green); }
+
+    .task-dt { font-size: 0.74rem; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+    .task-dt.overdue { color: var(--red); }
+
+    .task-actions { display: flex; gap: 5px; align-items: center; }
+    .ic {
+      width: 30px; height: 30px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--card);
+      color: var(--muted); cursor: pointer; font-size: .85rem;
+      display: flex; align-items: center; justify-content: center;
+      transition: all .18s;
+    }
+    .ic:hover { color: #fff; }
+    .ic.edit:hover { border-color: var(--accent); background: var(--accent); }
+    .ic.del:hover  { border-color: var(--red); background: var(--red); }
+
+    /* ── EMPTY ── */
+    .empty {
+      text-align: center; padding: 60px 20px; color: var(--muted);
+      background: var(--surface); border: 1px dashed var(--border);
+      border-radius: var(--radius);
+    }
+    .empty-icon { font-size: 2.8rem; margin-bottom: 12px; }
+    .empty p { font-size: .92rem; }
+
+    /* ── MODAL ── */
+    .overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,.75); backdrop-filter: blur(6px);
+      z-index: 100; align-items: center; justify-content: center; padding: 20px;
+    }
+    .overlay.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 28px 26px;
+      width: min(500px, 100%);
+      box-shadow: 0 30px 80px rgba(0,0,0,.6);
+      animation: popUp .22s cubic-bezier(.34,1.56,.64,1) both;
+    }
+    @keyframes popUp { from{transform:scale(.88);opacity:0} to{transform:scale(1);opacity:1} }
+    .modal h3 { font-family:'Syne',sans-serif; font-size:1.1rem; color:var(--accent); margin-bottom:18px; }
+    .modal label { display:block; font-size:.75rem; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin-bottom:5px; }
+    .modal input, .modal select {
+      width:100%; background:var(--card2); border:1px solid var(--border);
+      border-radius:10px; color:var(--text); font-family:'Inter',sans-serif;
+      font-size:.93rem; padding:11px 13px; outline:none; margin-bottom:14px; transition:border-color .2s;
+    }
+    .modal input:focus, .modal select:focus { border-color:var(--accent); }
+    .modal-btns { display:flex; gap:10px; justify-content:flex-end; }
+    .btn-cancel {
+      background:var(--card); border:1px solid var(--border); color:var(--muted);
+      border-radius:10px; padding:10px 20px; font-family:'Inter',sans-serif;
+      font-size:.9rem; cursor:pointer; transition:all .2s;
+    }
+    .btn-cancel:hover { border-color:var(--red); color:var(--red); }
+    .btn-save {
+      background:linear-gradient(135deg,var(--accent),#5b50e0);
+      color:#fff; border:none; border-radius:10px;
+      padding:10px 24px; font-family:'Syne',sans-serif;
+      font-size:.9rem; font-weight:700; cursor:pointer; transition:opacity .2s;
+    }
+    .btn-save:hover { opacity:.88; }
+
+    /* ── PROGRESS BAR ── */
+    .progress-wrap { margin-bottom: 22px; }
+    .progress-top { display:flex; justify-content:space-between; font-size:.75rem; color:var(--muted); margin-bottom:7px; }
+    .progress-bg { background:var(--border); border-radius:4px; height:5px; overflow:hidden; }
+    .progress-fill {
+      height:100%; border-radius:4px;
+      background:linear-gradient(90deg,var(--accent),var(--green));
+      transition:width .5s ease;
+    }
+
+    @media(max-width:520px){
+      .add-meta { flex-direction:column; }
+      .btn-add { width:100%; }
+      .topbar-stats { gap:6px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-logo">TaskFlow</div>
+  <div class="topbar-stats">
+    <div class="tstat"><div class="tstat-n" id="s-total">0</div><div class="tstat-l">Total</div></div>
+    <div class="tstat"><div class="tstat-n" id="s-pending" style="color:var(--yellow)">0</div><div class="tstat-l">Pending</div></div>
+    <div class="tstat"><div class="tstat-n" id="s-done" style="color:var(--green)">0</div><div class="tstat-l">Done</div></div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+
+  <!-- ADD CARD -->
+  <div class="add-card">
+    <div class="add-card-title">+ Add New Task</div>
+    <input class="add-input" id="task-input" type="text" placeholder="What needs to be done?"/>
+    <div class="add-meta">
+      <input class="meta-input" type="datetime-local" id="task-dt"/>
+      <select class="meta-input" id="task-pri">
+        <option value="Medium">🟡 Medium</option>
+        <option value="High">🔴 High</option>
+        <option value="Low">🟢 Low</option>
+      </select>
+      <button class="btn-add" onclick="addTask()">Add Task</button>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="progress-wrap">
+    <div class="progress-top">
+      <span>Overall Progress</span>
+      <span id="prog-label">0 / 0 completed</span>
+    </div>
+    <div class="progress-bg"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+  </div>
+
+  <!-- FILTERS -->
+  <div class="filter-wrap">
+    <button class="ftab on" onclick="setF('All',this)">All</button>
+    <button class="ftab" onclick="setF('Pending',this)">Pending</button>
+    <button class="ftab" onclick="setF('Done',this)">Completed</button>
+    <button class="ftab" onclick="setF('High',this)">🔴 High</button>
+    <button class="ftab" onclick="setF('Medium',this)">🟡 Medium</button>
+    <button class="ftab" onclick="setF('Low',this)">🟢 Low</button>
+  </div>
+
+  <!-- TASK LIST -->
+  <div class="sec-label" id="list-label">Tasks</div>
+  <div id="task-list"></div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3>✏️ Edit Task</h3>
+    <label>Title</label>
+    <input type="text" id="edit-title"/>
+    <label>Date & Time</label>
+    <input type="datetime-local" id="edit-dt"/>
+    <label>Priority</label>
+    <select id="edit-pri">
+      <option value="High">🔴 High</option>
+      <option value="Medium">🟡 Medium</option>
+      <option value="Low">🟢 Low</option>
+    </select>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save"   onclick="saveEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let tasks = JSON.parse(localStorage.getItem('tf-v2') || '[]');
+  let editIdx = -1, cf = 'All';
+
+  function addTask() {
+    const v = document.getElementById('task-input').value.trim();
+    if (!v) { flash('task-input'); return; }
+    tasks.push({
+      id: Date.now(),
+      title: v,
+      dt: document.getElementById('task-dt').value,
+      priority: document.getElementById('task-pri').value,
+      done: false
+    });
+    document.getElementById('task-input').value = '';
+    document.getElementById('task-dt').value = '';
+    save(); render();
+  }
+
+  function toggle(id) {
+    const t = tasks.find(t => t.id === id);
+    if (t) { t.done = !t.done; save(); render(); }
+  }
+
+  function del(id) { tasks = tasks.filter(t => t.id !== id); save(); render(); }
+
+  function openEdit(id) {
+    editIdx = tasks.findIndex(t => t.id === id);
+    const t = tasks[editIdx];
+    document.getElementById('edit-title').value = t.title;
+    document.getElementById('edit-dt').value    = t.dt || '';
+    document.getElementById('edit-pri').value   = t.priority;
+    document.getElementById('overlay').classList.add('open');
+  }
+
+  function saveEdit() {
+    const v = document.getElementById('edit-title').value.trim();
+    if (!v || editIdx < 0) return;
+    tasks[editIdx].title    = v;
+    tasks[editIdx].dt       = document.getElementById('edit-dt').value;
+    tasks[editIdx].priority = document.getElementById('edit-pri').value;
+    closeModal(); save(); render();
+  }
+
+  function closeModal() {
+    document.getElementById('overlay').classList.remove('open'); editIdx = -1;
+  }
+
+  function setF(f, btn) {
+    cf = f;
+    document.querySelectorAll('.ftab').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on'); render();
+  }
+
+  function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  function render() {
+    const done    = tasks.filter(t => t.done).length;
+    const total   = tasks.length;
+    const pending = total - done;
+
+    document.getElementById('s-total').textContent   = total;
+    document.getElementById('s-pending').textContent = pending;
+    document.getElementById('s-done').textContent    = done;
+    document.getElementById('prog-label').textContent = `${done} / ${total} completed`;
+    document.getElementById('prog-fill').style.width  = total ? (done/total*100)+'%' : '0%';
+
+    let list = tasks;
+    if (cf === 'Pending') list = tasks.filter(t => !t.done);
+    else if (cf === 'Done') list = tasks.filter(t => t.done);
+    else if (['High','Medium','Low'].includes(cf)) list = tasks.filter(t => t.priority === cf);
+
+    document.getElementById('list-label').textContent = `${cf === 'All' ? 'All Tasks' : cf} (${list.length})`;
+
+    const tl = document.getElementById('task-list');
+    if (!list.length) {
+      tl.innerHTML = `<div class="empty"><div class="empty-icon">📋</div><p>No tasks found. Add one above!</p></div>`;
+      return;
+    }
+
+    tl.innerHTML = list.map(t => {
+      const due  = t.dt ? new Date(t.dt) : null;
+      const over = due && due < new Date() && !t.done;
+      const dtStr = due ? due.toLocaleString('en-IN', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' }) : '';
+      return `
+      <div class="task-card ${t.done ? 'done' : ''}" data-p="${t.priority}">
+        <div class="chk ${t.done ? 'checked' : ''}" onclick="toggle(${t.id})"></div>
+        <div class="task-body">
+          <div class="task-title">${esc(t.title)}</div>
+          <div class="task-meta">
+            <span class="badge b-${t.priority}">${t.priority}</span>
+            ${dtStr ? `<span class="task-dt ${over ? 'overdue' : ''}">📅 ${dtStr}${over ? ' · Overdue' : ''}</span>` : ''}
+          </div>
+        </div>
+        <div class="task-actions">
+          <button class="ic edit" onclick="openEdit(${t.id})" title="Edit">✏️</button>
+          <button class="ic del"  onclick="del(${t.id})"     title="Delete">🗑️</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function save() { localStorage.setItem('tf-v2', JSON.stringify(tasks)); }
+  function flash(id) {
+    const el = document.getElementById(id);
+    el.style.borderColor = 'var(--red)';
+    el.style.boxShadow = '0 0 0 3px rgba(248,113,113,0.15)';
+    setTimeout(() => { el.style.borderColor = ''; el.style.boxShadow = ''; }, 700);
+  }
+
+  document.getElementById('overlay').addEventListener('click', function(e) { if(e.target===this) closeModal(); });
+  document.getElementById('task-input').addEventListener('keydown', e => { if(e.key==='Enter') addTask(); });
+
+  render();
+</script>
+</body>
+</html>
